@@ -252,8 +252,10 @@ For this, you can make use of one of eww's most powerful features: the `literal`
 ```lisp
 (defvar variable_containing_yuck
   "(box (button 'foo') (button 'bar'))")
+```
 
-; Then, inside your widget, use:
+Then, inside your widget, use:
+```lisp
 (literal :content variable_containing_yuck)
 ```
 
@@ -373,8 +375,10 @@ eww open-many my_primary_bar --arg my_primary_bar:screen=0
 If you want to display a list of values, you can use the `for`-Element to fill a container with a list of elements generated from a JSON-array.
 ```lisp
 (defvar my-json "[1, 2, 3]")
+```
 
-; Then, inside your widget, you can use
+Then, inside your widget, you can use:
+```lisp
 (box
   (for entry in my-json
     (button :onclick "notify-send 'click' 'button ${entry}'"
