@@ -668,5 +668,30 @@ mod tests {
         jq_empty_arg(r#"jq("[ \"foo\" ]", ".[0]", "")"#) => Ok(DynVal::from(r#""foo""#)),
         jq_invalid_arg(r#"jq("[ \"foo\" ]", ".[0]", "hello")"#) => Ok(DynVal::from(r#""foo""#)),
         jq_no_arg(r#"jq("[ \"foo\" ]", ".[0]")"#) => Ok(DynVal::from(r#""foo""#)),
+        formatbytes_zero(r#"formatbytes(0)"#) => Ok(DynVal::from("0 B")),
+        formatbytes_small(r#"formatbytes(1)"#) => Ok(DynVal::from("1 B")),
+        formatbytes_sub_kib(r#"formatbytes(1023)"#) => Ok(DynVal::from("1023 B")),
+        formatbytes_one_kib(r#"formatbytes(1024)"#) => Ok(DynVal::from("1.0 KiB")),
+        formatbytes_fractional_kib(r#"formatbytes(1500)"#) => Ok(DynVal::from("1.5 KiB")),
+        formatbytes_one_mib(r#"formatbytes(1048576)"#) => Ok(DynVal::from("1.0 MiB")),
+        formatbytes_one_gib(r#"formatbytes(1073741824)"#) => Ok(DynVal::from("1.0 GiB")),
+        formatbytes_one_tib(r#"formatbytes(1099511627776)"#) => Ok(DynVal::from("1.0 TiB")),
+        formatbytes_one_pib(r#"formatbytes(1125899906842624)"#) => Ok(DynVal::from("1.0 PiB")),
+        formatbytes_one_eib(r#"formatbytes(1152921504606846976)"#) => Ok(DynVal::from("1.0 EiB")),
+        formatbytes_i64_max(r#"formatbytes(9223372036854775807)"#) => Ok(DynVal::from("8.0 EiB")),
+        formatbytes_negative(r#"formatbytes(-1024)"#) => Ok(DynVal::from("-1.0 KiB")),
+        formatbytes_negative_zero(r#"formatbytes(-0)"#) => Ok(DynVal::from("0 B")),
+        formatbytes_short(r#"formatbytes(1024, true)"#) => Ok(DynVal::from("1.0K")),
+        formatbytes_short_zero(r#"formatbytes(0, true)"#) => Ok(DynVal::from("0B")),
+        formatbytes_si(r#"formatbytes(1000, false, "si")"#) => Ok(DynVal::from("1.0 kB")),
+        formatbytes_si_mb(r#"formatbytes(1000000, false, "si")"#) => Ok(DynVal::from("1.0 MB")),
+        formatbytes_si_short(r#"formatbytes(1000, true, "si")"#) => Ok(DynVal::from("1.0k")),
+        formatbytes_iec_explicit(r#"formatbytes(1024, false, "iec")"#) => Ok(DynVal::from("1.0 KiB")),
+        formatbytes_invalid_mode(r#"formatbytes(1024, false, "bogus")"#) =>
+            Err(super::EvalError::ByteFormatModeError("bogus".to_string())),
+        formatbytes_no_args(r#"formatbytes()"#) =>
+            Err(super::EvalError::WrongArgCount("formatbytes".to_string())),
+        formatbytes_too_many_args(r#"formatbytes(1, true, "iec", "extra")"#) =>
+            Err(super::EvalError::WrongArgCount("formatbytes".to_string())),
     }
 }
