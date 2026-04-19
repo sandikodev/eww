@@ -538,6 +538,30 @@ fn call_expr_function(name: &str, args: Vec<DynVal>) -> Result<DynVal, EvalError
             }
             _ => Err(EvalError::WrongArgCount(name.to_string())),
         },
+        // `formatbytes(bytes, short?, format_mode?)`
+        //
+        // Format an `i64` byte count as a human-readable string, automatically
+        // scaling to the largest fitting unit (B, KiB/KB, MiB/MB, ...).
+        //
+        // Arguments:
+        //   - `bytes`: number of bytes. Negative values are supported and produce
+        //     a string prefixed with `-` (e.g. `-1.0 KiB`).
+        //   - `short` (default `false`): when `true`, use the compact unit form
+        //     without a space (e.g. `1.0K` instead of `1.0 KiB`).
+        //   - `format_mode` (default `"iec"`):
+        //       * `"iec"` -> powers of 1024 with binary suffixes (KiB, MiB, ...)
+        //       * `"si"`  -> powers of 1000 with decimal suffixes (KB, MB, ...)
+        //
+        // Returns the formatted `String`. Returns `ByteFormatModeError` if
+        // `format_mode` is not `"iec"` or `"si"`, and `WrongArgCount` if the
+        // wrong number of arguments is supplied.
+        //
+        // Examples (see also the `formatbytes_*` tests below):
+        //   formatbytes(1024)                  => "1.0 KiB"
+        //   formatbytes(1500000)               => "1.4 MiB"
+        //   formatbytes(-1073741824)           => "-1.0 GiB"
+        //   formatbytes(1500000, true)         => "1.4M"
+        //   formatbytes(1500000, false, "si")  => "1.5 MB"
         "formatbytes" => {
             let (bytes, short, mode) = match args.as_slice() {
                 [bytes] => (bytes.as_i64()?, false, "iec".to_owned()),
@@ -668,5 +692,17 @@ mod tests {
         jq_empty_arg(r#"jq("[ \"foo\" ]", ".[0]", "")"#) => Ok(DynVal::from(r#""foo""#)),
         jq_invalid_arg(r#"jq("[ \"foo\" ]", ".[0]", "hello")"#) => Ok(DynVal::from(r#""foo""#)),
         jq_no_arg(r#"jq("[ \"foo\" ]", ".[0]")"#) => Ok(DynVal::from(r#""foo""#)),
+
+        // `formatbytes` examples — these double as documentation of the
+        // expected outputs for the various argument combinations.
+        formatbytes_zero(r#"formatbytes(0)"#) => Ok(DynVal::from("0 B")),
+        formatbytes_kib(r#"formatbytes(1024)"#) => Ok(DynVal::from("1.0 KiB")),
+        formatbytes_mib(r#"formatbytes(1500000)"#) => Ok(DynVal::from("1.4 MiB")),
+        formatbytes_negative_gib(r#"formatbytes(-1073741824)"#) => Ok(DynVal::from("-1.0 GiB")),
+        formatbytes_short_iec(r#"formatbytes(1500000, true)"#) => Ok(DynVal::from("1.4M")),
+        formatbytes_si(r#"formatbytes(1500000, false, "si")"#) => Ok(DynVal::from("1.5 MB")),
+        formatbytes_short_si(r#"formatbytes(1500000, true, "si")"#) => Ok(DynVal::from("1.5M")),
+        formatbytes_invalid_mode(r#"formatbytes(1024, false, "bogus")"#) =>
+            Err(super::EvalError::ByteFormatModeError("bogus".to_string())),
     }
 }

@@ -70,8 +70,36 @@ Supported currently are the following features:
      Same as other `formattime`, but does not accept timezone. Instead, it uses system's local timezone.
      Check [chrono's documentation](https://docs.rs/chrono/latest/chrono/format/strftime/index.html) for more
      information about format string.
-  - `formatbytes(bytes, short, format_mode)`: Display bytes in a human-readable format.
+  - `formatbytes(bytes, short, format_mode)`: Display a byte count in a human-readable
+    string, automatically picking the largest unit (`B`, `KiB`/`KB`, `MiB`/`MB`, …) so
+    that the value stays in a small, readable range.
+
     Arguments:
-    - `bytes`: `i64` of bytes, supports negative sizes.
-    - `short`: set true for a compact version (default: false)
-    - `format_mode`: set to either to "iec" (eg. `1.0 GiB`) or "si" (eg. `1.2 GB`) (default: "iec")
+    - `bytes`: `i64` number of bytes. Negative values are supported and produce a
+      string prefixed with `-` (e.g. `-1.0 KiB`).
+    - `short` (optional, default `false`): when `true`, the unit suffix is shortened
+      (e.g. `1.0 K` instead of `1.0 KiB`) and there is no space between the number
+      and the unit.
+    - `format_mode` (optional, default `"iec"`): controls which unit system is used.
+      - `"iec"`: powers of 1024 with binary suffixes (`KiB`, `MiB`, `GiB`, …).
+      - `"si"`: powers of 1000 with decimal suffixes (`KB`, `MB`, `GB`, …).
+
+    Returns: a `String`.
+
+    Examples:
+    | Expression                            | Result       |
+    | ------------------------------------- | ------------ |
+    | `formatbytes(0)`                      | `"0 B"`      |
+    | `formatbytes(1024)`                   | `"1.0 KiB"`  |
+    | `formatbytes(1500000)`                | `"1.4 MiB"`  |
+    | `formatbytes(-1073741824)`            | `"-1.0 GiB"` |
+    | `formatbytes(1500000, true)`          | `"1.4M"`     |
+    | `formatbytes(1500000, false, "si")`   | `"1.5 MB"`   |
+    | `formatbytes(1500000, true, "si")`    | `"1.5M"`     |
+
+    Typical use, e.g. inside a yuck file to render free memory or download speed:
+
+    ```lisp
+    (label :text "Free: ${formatbytes(EWW_RAM.free_mem)}")
+    (label :text "Down: ${formatbytes(EWW_NET.eth0.NET_DOWN, true, "si")}/s")
+    ```
